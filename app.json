@@ -1,22 +1,32 @@
 {
   "expo": {
-    "name": "achados-no-campus",
+    "name": "Achados no Campus",
     "slug": "achados-no-campus",
+    "scheme": "achadosnocampus",
+    "description": "Mural comunitário para encontrar itens perdidos no campus.",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": true
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
     },
+    "userInterfaceStyle": "light",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#EFF4F3",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundImage": "./assets/android-icon-background.png"
       },
-      "predictiveBackGestureEnabled": false
+      "package": "com.lexuxx.achadosnocampus",
+      "predictiveBackGestureEnabled": true
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.lexuxx.achadosnocampus"
     },
     "web": {
       "favicon": "./assets/favicon.png"
