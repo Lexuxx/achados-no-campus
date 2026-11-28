@@ -15,12 +15,10 @@ import { BrandLockup } from '@/components/brand-lockup';
 import { EmptyState } from '@/components/empty-state';
 import { ItemCard } from '@/components/item-card';
 import { useItems } from '@/contexts/items-context';
+import { filterCampusItems, type ItemListFilter } from '@/domain/items';
 import { colors, spacing } from '@/theme/colors';
-import type { ItemKind } from '@/types/item';
 
-type Filter = 'all' | ItemKind;
-
-const filters: { value: Filter; label: string }[] = [
+const filters: { value: ItemListFilter; label: string }[] = [
   { value: 'all', label: 'Todos' },
   { value: 'lost', label: 'Perdidos' },
   { value: 'found', label: 'Encontrados' },
@@ -30,17 +28,11 @@ export default function MuralScreen() {
   const router = useRouter();
   const { items, ready } = useItems();
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<ItemListFilter>('all');
 
   const openCount = items.filter((item) => item.status === 'open').length;
   const visibleItems = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase('pt-BR');
-    return items.filter((item) => {
-      const matchesFilter = filter === 'all' || item.kind === filter;
-      const searchable = `${item.title} ${item.category} ${item.location} ${item.description}`
-        .toLocaleLowerCase('pt-BR');
-      return matchesFilter && searchable.includes(normalizedQuery);
-    });
+    return filterCampusItems(items, filter, query);
   }, [filter, items, query]);
 
   return (

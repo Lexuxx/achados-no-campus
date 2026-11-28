@@ -1,52 +1,89 @@
 # Achados no Campus
 
-Aplicativo mobile para aproximar quem perdeu um objeto de quem o encontrou no campus.
+<p align="center">
+  <img src="assets/brand-logo.png" width="176" alt="Logo do Achados no Campus">
+</p>
 
-## Problema e proposta
+<p align="center"><strong>Perdeu algo? Ajude a comunidade a encontrar.</strong></p>
 
-Avisos de itens perdidos ficam espalhados por grupos e conversas. O app reúne os anúncios em um mural simples, com busca por objeto ou local, filtros e um caminho claro para combinar a devolução.
+<p align="center">
+  <a href="https://github.com/Lexuxx/achados-no-campus/actions/workflows/ci.yml"><img src="https://github.com/Lexuxx/achados-no-campus/actions/workflows/ci.yml/badge.svg?branch=main" alt="Status da CI"></a>
+  <img src="https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo" alt="Expo SDK 58">
+  <img src="https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react" alt="React Native 0.88">
+  <img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white" alt="TypeScript 6">
+</p>
 
-## Protótipo
+Aplicativo mobile para reunir avisos de objetos perdidos e encontrados em um mural simples, pesquisável e fácil de compartilhar.
 
-- Mural com anúncios de demonstração e filtros por perdidos/encontrados.
+## Funcionalidades
+
+- Mural com avisos recentes e filtros para **Perdidos** e **Encontrados**.
+- Busca por objeto, categoria, local ou descrição, ignorando espaços externos e diferenças entre maiúsculas e minúsculas.
 - Cadastro de aviso com tipo, categoria, local, descrição e contato opcional.
-- Busca por nome, categoria, descrição ou localização.
-- Detalhes do anúncio, compartilhamento pelo menu nativo e conclusão dos próprios avisos.
-- Persistência local no aparelho.
+- Tela de detalhes com compartilhamento pelo menu nativo do aparelho.
+- Lista **Meus avisos** e opção para marcar os próprios avisos como resolvidos.
+- Persistência local no aparelho com AsyncStorage.
 
-O protótipo não tem conta, servidor ou sincronização entre aparelhos. Os anúncios iniciais e contatos são fictícios. Não use dados pessoais reais na apresentação.
+## Tecnologias
 
-## Rodar no Expo Go
+| Camada | Tecnologia |
+| --- | --- |
+| Aplicativo | React Native 0.88, Expo SDK 58, Expo Router |
+| Linguagem | TypeScript 6 |
+| Navegação | Expo Router |
+| Persistência | AsyncStorage |
+| Ícones | Material Community Icons |
+| Qualidade | Jest, Expo Doctor, ESLint e TypeScript |
+| Integração contínua | GitHub Actions |
 
-```bash
+## Requisitos
+
+- Node.js **22.13 ou superior** e npm ([versão mínima do Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/)).
+- Expo Go compatível com o SDK 58 em um aparelho Android ou iOS para testar no dispositivo.
+- Para o modo LAN, computador e aparelho na mesma rede. Em Codespaces ou redes restritas, use o túnel do Expo e internet nos dois dispositivos.
+
+Consulte [Requisitos do projeto](docs/requirements.md) para os requisitos funcionais, critérios de aceite e limitações.
+
+## Começar
+
+Na raiz do projeto:
+
+~~~bash
 npm ci
-npx expo start --go
-```
+npm start
+~~~
 
-Para conectar um aparelho quando a rede local ou o Codespace impedir o acesso direto ao Metro:
+Abra o Expo Go e leia o QR exibido no terminal. Para iniciar o Metro em um Codespace:
 
-```bash
-npx expo start --tunnel --go
-```
+~~~bash
+npm run start:tunnel
+~~~
 
-O túnel Expo usa um endereço público temporário e exige internet no computador e no celular. Se o CLI pedir o pacote de túnel, instale `@expo/ngrok` no ambiente e execute o comando novamente. No celular, abra o Expo Go e leia o QR exibido pelo servidor.
+Deixe esse comando ativo enquanto usa o app. Se o Expo solicitar o cliente de túnel, instale-o no ambiente com `npm install --global @expo/ngrok` e inicie o túnel novamente. O procedimento completo está em [Rodar no GitHub Codespaces](docs/codespace-run.md).
 
-Para validar a cópia do Codespace antes de abrir o túnel:
+## Comandos de qualidade
 
-```bash
-npm run typecheck
-npm run lint
-npx expo-doctor
-npx expo export --platform android
-```
+| Comando | Resultado |
+| --- | --- |
+| `npm test` | Executa os testes em modo interativo |
+| `npm run test:ci` | Executa os testes uma vez e gera cobertura |
+| `npm run lint` | Analisa o código com ESLint |
+| `npm run typecheck` | Verifica os tipos TypeScript |
+| `npx --yes expo-doctor` | Confere configuração e dependências do Expo |
+| `npx expo export --platform android` | Gera o bundle Android sem precisar de aparelho |
 
-O roteiro para a próxima sessão está em [`docs/codespace-run.md`](docs/codespace-run.md).
+O workflow [CI](.github/workflows/ci.yml) executa testes, lint, typecheck, Expo Doctor e exportação Android em pushes para `main` e pull requests para `main`.
 
-A identidade visual e os papéis das cores estão em [`docs/identidade-visual.md`](docs/identidade-visual.md).
+## Documentação
 
-## Apresentação
+- [Requisitos](docs/requirements.md) — escopo, regras e critérios de aceite.
+- [Especificação](docs/specs.md) — arquitetura, navegação, dados e qualidade.
+- [Identidade visual](docs/identidade-visual.md) — logo, paleta e decisões de interface.
+- [Execução no Codespace](docs/codespace-run.md) — instalação, túnel e roteiro de verificação.
+- [Roteiro de apresentação](docs/roteiro-apresentacao.md) — fluxo para demonstrar o protótipo.
 
-1. Abra o mural e mostre os filtros e a busca.
-2. Publique um item perdido ou encontrado com um local do campus.
-3. Abra **Meus avisos**, entre no anúncio e marque-o como resolvido.
-4. Explique que a versão demonstrativa guarda os avisos no próprio aparelho; uma próxima etapa seria sincronizar com um backend institucional.
+## Limites do protótipo
+
+Os avisos são guardados somente no aparelho em que foram criados. Ainda não há contas, servidor, sincronização entre aparelhos, moderação ou envio de fotos. Os dados e contatos iniciais são fictícios; não use informações pessoais reais na apresentação.
+
+O escopo atual e as próximas etapas estão descritos em [Requisitos](docs/requirements.md) e [Especificação](docs/specs.md).

@@ -8,9 +8,10 @@ Na raiz do repositório:
 
 ```bash
 npm ci
+npm run test:ci
 npm run typecheck
 npm run lint
-npx expo-doctor
+npx --yes expo-doctor
 npx expo export --platform android
 ```
 
