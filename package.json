@@ -29,7 +29,7 @@
   },
   "scripts": {
     "start": "expo start --go",
-    "start:tunnel": "expo start --tunnel --go",
+    "start:tunnel": "expo start --tunnel ngrok --go",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "test": "jest",
