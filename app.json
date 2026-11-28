@@ -9,7 +9,15 @@
     "icon": "./assets/icon.png",
     "plugins": [
       "expo-router",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permita que o Achados no Campus acesse suas fotos para anexar imagens aos avisos.",
+          "cameraPermission": "Permita que o Achados no Campus use a câmera para fotografar itens perdidos ou encontrados.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

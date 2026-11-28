@@ -1,9 +1,10 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useState, type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { ComponentProps } from 'react';
 
 import { colors } from '@/theme/colors';
 import type { ItemCategory } from '@/types/item';
+import { ItemPhoto } from './item-photo';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -20,9 +21,32 @@ const categoryArtwork: Record<ItemCategory, { icon: IconName; ink: string; paper
   Outros: { icon: 'package-variant-closed', ink: colors.navy, paper: colors.blueSoft },
 };
 
-export function ItemArtwork({ category, large = false }: { category: ItemCategory; large?: boolean }) {
+export function ItemArtwork({
+  category,
+  large = false,
+  photoUri,
+  protectedPhoto = false,
+}: {
+  category: ItemCategory;
+  large?: boolean;
+  photoUri?: string;
+  protectedPhoto?: boolean;
+}) {
   const artwork = categoryArtwork[category];
   const size = large ? 104 : 56;
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+
+  if (photoUri && failedUri !== photoUri) {
+    return (
+      <ItemPhoto
+        uri={photoUri}
+        protectedMode={protectedPhoto}
+        variant="thumb"
+        onError={() => setFailedUri(photoUri)}
+        style={[styles.photo, { width: size, height: size }, large && styles.large]}
+      />
+    );
+  }
 
   return (
     <View
@@ -51,6 +75,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 16,
+  },
+  photo: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
   large: { borderRadius: 28 },
   spark: {

@@ -18,11 +18,11 @@ Aplicativo mobile para reunir avisos de objetos perdidos e encontrados em um mur
 ## Funcionalidades
 
 - Mural com avisos recentes e filtros para **Perdidos** e **Encontrados**.
-- Busca por objeto, categoria, local ou descrição, ignorando espaços externos e diferenças entre maiúsculas e minúsculas.
-- Cadastro de aviso com tipo, categoria, local, descrição e contato opcional.
-- Tela de detalhes com compartilhamento pelo menu nativo do aparelho.
+- Busca por objeto, categoria, local ou descrição, ignorando espaços externos e diferenças entre maiúsculas e minúsculas (sem expor detalhes ocultos de conferência).
+- Cadastro de aviso com foto opcional para itens **Perdidos** e foto de comprovação obrigatória para itens **Encontrados** (câmera ou galeria), além de detalhe oculto para confirmar o verdadeiro dono e ponto onde o item está guardado.
+- Proteção antifraude no mural: fotos de itens **Encontrados** aparecem com desfoque forte, dessaturadas (sem cor) e com véu protetor na visão pública, enquanto o autor pode alternar para sua foto original e consultar o gabarito privado em **Meus avisos**.
 - Lista **Meus avisos** e opção para marcar os próprios avisos como resolvidos.
-- Persistência local no aparelho com AsyncStorage.
+- Persistência local no aparelho com AsyncStorage e diretório local para fotos.
 
 ## Tecnologias
 
@@ -84,6 +84,6 @@ O workflow [CI](.github/workflows/ci.yml) executa testes, lint, typecheck, Expo 
 
 ## Limites do protótipo
 
-Os avisos são guardados somente no aparelho em que foram criados. Ainda não há contas, servidor, sincronização entre aparelhos, moderação ou envio de fotos. Os dados e contatos iniciais são fictícios; não use informações pessoais reais na apresentação.
+Os avisos e as fotos anexadas são guardados somente no aparelho em que foram criados. Ainda não há contas, servidor, sincronização entre aparelhos ou moderação. Os dados e contatos iniciais são fictícios; não use informações pessoais reais na apresentação.
 
 O escopo atual e as próximas etapas estão descritos em [Requisitos](docs/requirements.md) e [Especificação](docs/specs.md).

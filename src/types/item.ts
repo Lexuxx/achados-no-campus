@@ -7,7 +7,16 @@ export const itemCategories = [
   'Outros',
 ] as const;
 
+export const itemCustodyOptions = [
+  'Comigo',
+  'Portaria',
+  'Biblioteca',
+  'Cantina',
+  'Secretaria',
+] as const;
+
 export type ItemCategory = (typeof itemCategories)[number];
+export type ItemCustody = (typeof itemCustodyOptions)[number];
 export type ItemKind = 'lost' | 'found';
 export type ItemStatus = 'open' | 'resolved';
 
@@ -22,9 +31,20 @@ export type CampusItem = {
   createdAt: string;
   status: ItemStatus;
   isMine: boolean;
+  photoUri?: string;
+  verificationHint?: string;
+  custodyLocation?: ItemCustody;
 };
 
 export type NewCampusItem = Pick<
   CampusItem,
-  'title' | 'kind' | 'category' | 'location' | 'description' | 'contact'
+  | 'title'
+  | 'kind'
+  | 'category'
+  | 'location'
+  | 'description'
+  | 'contact'
+  | 'photoUri'
+  | 'verificationHint'
+  | 'custodyLocation'
 >;

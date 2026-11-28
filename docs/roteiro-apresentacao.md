@@ -12,7 +12,7 @@ O Achados no Campus coloca esses avisos em um mural pesquisável. A pessoa infor
 
 1. No **Mural**, busque por “fone” e filtre os itens perdidos.
 2. Abra um anúncio para mostrar local, horário e detalhes.
-3. Publique um aviso curto de teste.
+3. Publique um aviso de item **Encontrei** com foto obrigatória e detalhe oculto de conferência, mostrando no **Mural** o desfoque sem cor que impede fraudes e em **Meus avisos** a foto original com o gabarito privado do autor.
 4. Em **Meus avisos**, abra o aviso e marque-o como resolvido.
 
 ## Limite e evolução

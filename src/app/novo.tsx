@@ -1,7 +1,9 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,8 +16,16 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useItems } from '@/contexts/items-context';
+import { validateNewCampusItem } from '@/domain/items';
 import { colors, spacing } from '@/theme/colors';
-import { itemCategories, type ItemCategory, type ItemKind } from '@/types/item';
+import {
+  itemCategories,
+  itemCustodyOptions,
+  type ItemCategory,
+  type ItemCustody,
+  type ItemKind,
+} from '@/types/item';
+import { persistItemPhotoAsync } from '@/utils/item-photo';
 
 export default function NewItemScreen() {
   const router = useRouter();
@@ -26,28 +36,120 @@ export default function NewItemScreen() {
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
   const [contact, setContact] = useState('');
+  const [photoUri, setPhotoUri] = useState<string | undefined>(undefined);
+  const [verificationHint, setVerificationHint] = useState('');
+  const [custodyLocation, setCustodyLocation] = useState<ItemCustody>('Comigo');
+  const [photoNotice, setPhotoNotice] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  function publish() {
-    if (title.trim().length < 3) {
-      setError('Escreva um nome curto para o objeto.');
-      return;
-    }
-    if (location.trim().length < 3) {
-      setError('Informe onde o item foi perdido ou encontrado.');
-      return;
-    }
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
 
-    addItem({
-      title: title.trim(),
-      kind,
-      category,
-      location: location.trim(),
-      description: description.trim(),
-      contact: contact.trim(),
-    });
-    router.replace('/meus-avisos');
+    let active = true;
+    void ImagePicker.getPendingResultAsync()
+      .then((pending) => {
+        if (!active || !pending || 'code' in pending || pending.canceled) return;
+        const recoveredUri = pending.assets[0]?.uri;
+        if (recoveredUri) {
+          setPhotoUri(recoveredUri);
+          setError('');
+        }
+      })
+      .catch(() => {
+        // Ignora caso não haja resultado pendente da câmera/galeria no Android.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function pickPhoto(source: 'camera' | 'library') {
+    if (busy) return;
+    setBusy(true);
+    setPhotoNotice('');
+
+    try {
+      const permission =
+        source === 'camera'
+          ? await ImagePicker.requestCameraPermissionsAsync()
+          : await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (!permission.granted) {
+        setPhotoNotice(
+          source === 'camera'
+            ? 'Permita o acesso à câmera para fotografar o objeto.'
+            : 'Permita o acesso às fotos para escolher uma imagem da galeria.',
+        );
+        return;
+      }
+
+      const pickerOptions: ImagePicker.ImagePickerOptions = {
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.7,
+      };
+
+      const result =
+        source === 'camera'
+          ? await ImagePicker.launchCameraAsync(pickerOptions)
+          : await ImagePicker.launchImageLibraryAsync(pickerOptions);
+
+      if (!result.canceled && result.assets[0]?.uri) {
+        setPhotoUri(result.assets[0].uri);
+        setError('');
+      }
+    } catch {
+      setPhotoNotice(
+        source === 'camera'
+          ? 'Não foi possível abrir a câmera neste aparelho. Tente escolher uma foto da galeria.'
+          : 'Não foi possível abrir a galeria de fotos.',
+      );
+    } finally {
+      setBusy(false);
+    }
   }
+
+  async function publish() {
+    if (busy) return;
+    const validation = validateNewCampusItem({
+      kind,
+      title,
+      location,
+      photoUri,
+      verificationHint,
+    });
+
+    if (!validation.valid) {
+      setError(validation.error);
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const savedPhotoUri = photoUri ? await persistItemPhotoAsync(photoUri) : undefined;
+      const isFound = kind === 'found';
+
+      addItem({
+        title: title.trim(),
+        kind,
+        category,
+        location: location.trim(),
+        description: description.trim(),
+        contact: contact.trim(),
+        photoUri: savedPhotoUri,
+        verificationHint: isFound ? verificationHint.trim() : undefined,
+        custodyLocation: isFound ? custodyLocation : undefined,
+      });
+      router.replace('/meus-avisos');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const isFound = kind === 'found';
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -80,7 +182,10 @@ export default function NewItemScreen() {
                   key={option.value}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  onPress={() => setKind(option.value)}
+                  onPress={() => {
+                    setKind(option.value);
+                    setError('');
+                  }}
                   style={[styles.segmentOption, selected && styles.segmentSelected]}
                 >
                   <MaterialCommunityIcons name={option.icon} size={17} color={selected ? colors.white : colors.body} />
@@ -133,17 +238,139 @@ export default function NewItemScreen() {
             />
           </View>
 
-          <FieldLabel>DETALHES <Text style={styles.optional}>· OPCIONAL</Text></FieldLabel>
+          <FieldLabel>DETALHES PÚBLICOS <Text style={styles.optional}>· OPCIONAL</Text></FieldLabel>
           <TextInput
             value={description}
             onChangeText={setDescription}
-            placeholder="Cor, marca ou outro detalhe que ajude a identificar"
+            placeholder={
+              isFound
+                ? 'Descrição geral sem revelar detalhes exclusivos do dono'
+                : 'Cor, marca ou outro detalhe que ajude a identificar'
+            }
             placeholderTextColor={colors.muted}
             maxLength={240}
             multiline
             textAlignVertical="top"
             style={[styles.input, styles.multiline]}
           />
+
+          <FieldLabel>
+            {isFound ? 'FOTO DE COMPROVAÇÃO ' : 'FOTO DO ITEM '}
+            <Text style={isFound ? styles.required : styles.optional}>
+              {isFound ? '· OBRIGATÓRIA' : '· OPCIONAL'}
+            </Text>
+          </FieldLabel>
+          <Text style={styles.fieldHint}>
+            {isFound
+              ? 'Comprova que você está com o item. No mural ela fica borrada e sem cor para evitar fraudes.'
+              : 'Ajuda outras pessoas a reconhecerem o objeto no mural.'}
+          </Text>
+          {photoUri ? (
+            <View style={styles.photoCard}>
+              <Image
+                source={{ uri: photoUri }}
+                resizeMode="cover"
+                accessibilityLabel="Pré-visualização da foto do item"
+                style={styles.photoPreview}
+              />
+              <View style={styles.photoActionsRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Tirar outra foto"
+                  disabled={busy}
+                  onPress={() => { void pickPhoto('camera'); }}
+                  style={[styles.photoActionPill, busy && styles.buttonDisabled]}
+                >
+                  <MaterialCommunityIcons name="camera-outline" size={16} color={colors.navy} />
+                  <Text style={styles.photoActionText}>Câmera</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Escolher outra foto da galeria"
+                  disabled={busy}
+                  onPress={() => { void pickPhoto('library'); }}
+                  style={[styles.photoActionPill, busy && styles.buttonDisabled]}
+                >
+                  <MaterialCommunityIcons name="image-outline" size={16} color={colors.navy} />
+                  <Text style={styles.photoActionText}>Galeria</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Remover foto"
+                  disabled={busy}
+                  onPress={() => { setPhotoUri(undefined); setPhotoNotice(''); setError(''); }}
+                  style={[styles.photoActionPill, styles.photoRemovePill, busy && styles.buttonDisabled]}
+                >
+                  <MaterialCommunityIcons name="trash-can-outline" size={16} color={colors.red} />
+                  <Text style={styles.photoRemoveText}>Remover</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.photoPickerRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Tirar foto com a câmera"
+                disabled={busy}
+                onPress={() => { void pickPhoto('camera'); }}
+                style={[styles.photoButton, busy && styles.buttonDisabled]}
+              >
+                <MaterialCommunityIcons name="camera-outline" size={19} color={colors.navy} />
+                <Text style={styles.photoButtonText}>Tirar foto</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Escolher foto da galeria"
+                disabled={busy}
+                onPress={() => { void pickPhoto('library'); }}
+                style={[styles.photoButton, busy && styles.buttonDisabled]}
+              >
+                <MaterialCommunityIcons name="image-outline" size={19} color={colors.navy} />
+                <Text style={styles.photoButtonText}>Galeria</Text>
+              </Pressable>
+            </View>
+          )}
+          {photoNotice ? <Text accessibilityRole="alert" style={styles.photoNotice}>{photoNotice}</Text> : null}
+
+          {isFound ? (
+            <>
+              <FieldLabel>
+                DETALHE OCULTO PARA CONFERIR O DONO <Text style={styles.required}>· OBRIGATÓRIO</Text>
+              </FieldLabel>
+              <Text style={styles.fieldHint}>
+                Não aparece no mural nem na busca. Só você vê para confirmar quem realmente perdeu.
+              </Text>
+              <View style={styles.inputWithIcon}>
+                <MaterialCommunityIcons name="shield-key-outline" size={18} color={colors.navy} />
+                <TextInput
+                  value={verificationHint}
+                  onChangeText={(value) => { setVerificationHint(value); setError(''); }}
+                  placeholder="Ex.: Adesivo atrás, 3 chaves ou nome no RG"
+                  placeholderTextColor={colors.muted}
+                  maxLength={120}
+                  style={styles.inputInline}
+                />
+              </View>
+
+              <FieldLabel>ONDE O ITEM ESTÁ GUARDADO <Text style={styles.optional}>· OPCIONAL</Text></FieldLabel>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
+                {itemCustodyOptions.map((option) => {
+                  const selected = custodyLocation === option;
+                  return (
+                    <Pressable
+                      key={option}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => setCustodyLocation(option)}
+                      style={[styles.categoryChip, selected && styles.categoryChipSelected]}
+                    >
+                      <Text style={[styles.categoryText, selected && styles.categoryTextSelected]}>{option}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </>
+          ) : null}
 
           <FieldLabel>CONTATO <Text style={styles.optional}>· OPCIONAL</Text></FieldLabel>
           <View style={styles.inputWithIcon}>
@@ -169,11 +396,12 @@ export default function NewItemScreen() {
 
           <Pressable
             accessibilityRole="button"
-            onPress={publish}
+            disabled={busy}
+            onPress={() => { void publish(); }}
             android_ripple={{ color: '#25477F' }}
-            style={({ pressed }) => [styles.submit, pressed && styles.submitPressed]}
+            style={({ pressed }) => [styles.submit, (pressed || busy) && styles.submitPressed]}
           >
-            <Text style={styles.submitText}>Publicar aviso</Text>
+            <Text style={styles.submitText}>{busy ? 'Publicando...' : 'Publicar aviso'}</Text>
             <MaterialCommunityIcons name="arrow-right" size={19} color={colors.white} />
           </Pressable>
         </ScrollView>
@@ -198,6 +426,8 @@ const styles = StyleSheet.create({
   lead: { color: colors.body, fontSize: 13, lineHeight: 19, marginTop: 5, marginBottom: 20 },
   label: { color: colors.navy, fontSize: 9, fontWeight: '800', letterSpacing: 1.05, marginTop: 17, marginBottom: 8 },
   optional: { color: colors.muted, fontSize: 8, fontWeight: '700' },
+  required: { color: '#168B7D', fontSize: 8, fontWeight: '800' },
+  fieldHint: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: -3, marginBottom: 9 },
   segment: { flexDirection: 'row', gap: 7, padding: 4, borderRadius: 13, backgroundColor: '#E9ECE7' },
   segmentOption: { flex: 1, minHeight: 43, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 10 },
   segmentSelected: { backgroundColor: colors.navy },
@@ -212,6 +442,47 @@ const styles = StyleSheet.create({
   categoryText: { color: colors.body, fontSize: 10, fontWeight: '700' },
   categoryTextSelected: { color: '#157E72' },
   multiline: { minHeight: 82, paddingTop: 12 },
+  photoPickerRow: { flexDirection: 'row', gap: 9 },
+  photoButton: {
+    flex: 1,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 12,
+    backgroundColor: colors.paper,
+    paddingHorizontal: 12,
+  },
+  photoButtonText: { color: colors.navy, fontSize: 12, fontWeight: '700' },
+  photoCard: {
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 14,
+    backgroundColor: colors.paper,
+    padding: 10,
+    gap: 10,
+  },
+  photoPreview: { width: '100%', height: 180, borderRadius: 10, backgroundColor: colors.canvas },
+  photoActionsRow: { flexDirection: 'row', gap: 8 },
+  photoActionPill: {
+    flex: 1,
+    minHeight: 38,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    borderRadius: 10,
+    backgroundColor: colors.blueSoft,
+    paddingHorizontal: 8,
+  },
+  photoActionText: { color: colors.navy, fontSize: 11, fontWeight: '700' },
+  photoRemovePill: { backgroundColor: colors.redSoft },
+  photoRemoveText: { color: colors.red, fontSize: 11, fontWeight: '700' },
+  photoNotice: { color: colors.red, fontSize: 11, fontWeight: '600', marginTop: 7 },
+  buttonDisabled: { opacity: 0.6 },
   privacyNote: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 17, paddingVertical: 10 },
   privacyText: { flex: 1, color: colors.muted, fontSize: 10, lineHeight: 15 },
   error: { color: colors.red, fontSize: 12, fontWeight: '700', marginTop: 4 },

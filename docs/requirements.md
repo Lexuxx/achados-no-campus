@@ -16,13 +16,13 @@ O Achados no Campus reúne em um mural avisos de objetos perdidos e encontrados 
 | --- | --- | --- |
 | RF-01 | Exibir avisos no mural | A tela inicial mostra os avisos disponíveis, com tipo, objeto e local. |
 | RF-02 | Filtrar avisos | A pessoa pode escolher Todos, Perdidos ou Encontrados. |
-| RF-03 | Pesquisar avisos | A busca encontra texto no objeto, categoria, local e descrição; ignora espaços externos e diferenças entre maiúsculas e minúsculas. |
-| RF-04 | Publicar aviso | O formulário aceita tipo, categoria, objeto, local, descrição e contato opcional. |
-| RF-05 | Validar campos essenciais | Objeto e local precisam ter pelo menos três caracteres após remover espaços externos. |
-| RF-06 | Consultar detalhes | Um aviso abre uma tela com descrição, local, data e contato disponível. |
+| RF-03 | Pesquisar avisos | A busca encontra texto no objeto, categoria, local, ponto de guarda e descrição pública; ignora espaços externos, maiúsculas/minúsculas e nunca pesquisa no detalhe oculto de conferência. |
+| RF-04 | Publicar aviso | O formulário aceita tipo, categoria, objeto, local, descrição pública, foto (opcional em Perdido; obrigatória em Encontrado), detalhe oculto de conferência e ponto onde o item está guardado (em Encontrado), e contato opcional. |
+| RF-05 | Validar campos essenciais | Objeto e local precisam ter pelo menos três caracteres após remover espaços externos; avisos de item encontrado exigem foto anexada e detalhe oculto com pelo menos três caracteres. |
+| RF-06 | Consultar detalhes | A tela mostra foto (com desfoque sem cor e proteção para itens encontrados na visão pública), descrição, local, ponto de guarda, data, contato e, apenas para o autor, alternância de foto original e gabarito oculto. |
 | RF-07 | Compartilhar aviso | Avisos de demonstração podem ser enviados pelo menu nativo do aparelho. |
 | RF-08 | Gerir avisos próprios | Um aviso criado no aparelho aparece em Meus avisos e pode ser marcado como resolvido. |
-| RF-09 | Manter os dados locais | Avisos são gravados no AsyncStorage e restaurados ao abrir o app novamente. |
+| RF-09 | Manter os dados locais | Avisos são gravados no AsyncStorage e fotos anexadas são copiadas para o armazenamento local do app para restauração ao reabrir. |
 | RF-10 | Fornecer conteúdo demonstrativo | O primeiro uso inclui avisos e contatos fictícios para explorar o mural. |
 
 ## Requisitos não funcionais
@@ -37,10 +37,10 @@ O Achados no Campus reúne em um mural avisos de objetos perdidos e encontrados 
 ## Fora do escopo atual
 
 - Login, perfis ou identidade institucional.
-- Backend, banco remoto e sincronização entre aparelhos.
-- Fotos de objetos, chat, mapa ou notificações push.
+- Backend, banco remoto e sincronização de avisos ou fotos entre aparelhos.
+- Chat, mapa ou notificações push.
 - Moderação, denúncia de conteúdo e painel administrativo.
-- Garantia de devolução ou verificação da titularidade do objeto.
+- Garantia de devolução ou verificação institucional remota da titularidade do objeto.
 
 Esses itens exigem decisões de produto, segurança e infraestrutura antes de entrarem no escopo.
 
@@ -50,6 +50,6 @@ Esses itens exigem decisões de produto, segurança e infraestrutura antes de en
 2. **npm run test:ci**, **npm run lint** e **npm run typecheck** terminam sem erros.
 3. **npx --yes expo-doctor** aprova a configuração do Expo.
 4. **npx expo export --platform android** gera o bundle Android.
-5. No Expo Go, é possível pesquisar, filtrar, publicar, compartilhar, resolver e restaurar avisos locais após fechar e reabrir o app.
+5. No Expo Go, é possível pesquisar, filtrar, publicar (foto opcional em perdido; foto obrigatória, ponto de guarda e detalhe oculto em encontrado), conferir o desfoque sem cor na visão pública do mural, compartilhar, resolver e restaurar avisos e fotos locais após fechar e reabrir o app.
 
 Os quatro primeiros critérios rodam na CI. O quinto requer teste no aparelho; consulte [o roteiro do Codespace](codespace-run.md).

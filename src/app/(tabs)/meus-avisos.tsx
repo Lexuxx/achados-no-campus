@@ -53,7 +53,7 @@ export default function MyItemsScreen() {
         </View>
 
         <View style={styles.list}>
-          {myItems.map((item) => <ItemCard key={item.id} item={item} />)}
+          {myItems.map((item) => <ItemCard key={item.id} item={item} revealMinePhoto />)}
           {myItems.length === 0 ? (
             <EmptyState
               title="Seus avisos aparecem aqui"

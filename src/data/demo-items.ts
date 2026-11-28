@@ -40,6 +40,7 @@ export const demoItems: CampusItem[] = [
     location: 'Cantina · balcão central',
     description:
       'Está guardada com a equipe da cantina. Não vou publicar os documentos que estão dentro.',
+    custodyLocation: 'Cantina',
     contact: '@aluno.demo03',
     createdAt: hoursAgo(2),
     status: 'open',

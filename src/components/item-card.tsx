@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { shouldProtectItemPhoto } from '@/domain/items';
 import { colors } from '@/theme/colors';
 import type { CampusItem } from '@/types/item';
 import { ItemArtwork } from './item-artwork';
@@ -20,22 +21,38 @@ export function formatItemDate(value: string) {
   return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
 }
 
-export function ItemCard({ item }: { item: CampusItem }) {
+export function ItemCard({
+  item,
+  revealMinePhoto = false,
+}: {
+  item: CampusItem;
+  revealMinePhoto?: boolean;
+}) {
   const router = useRouter();
   const kindLabel = item.kind === 'lost' ? 'PERDIDO' : 'ENCONTRADO';
   const stateLabel = item.status === 'resolved' ? 'RESOLVIDO' : kindLabel;
   const labelColor = item.status === 'resolved' ? colors.muted : item.kind === 'lost' ? colors.navy : '#168B7D';
   const labelBackground = item.status === 'resolved' ? colors.canvas : item.kind === 'lost' ? colors.blueSoft : colors.tealSoft;
+  const protectPhoto = shouldProtectItemPhoto(item, revealMinePhoto);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${item.title}, ${stateLabel.toLowerCase()}, ${item.location}`}
-      onPress={() => router.push({ pathname: '/item/[id]', params: { id: item.id } })}
+      accessibilityLabel={`${item.title}, ${stateLabel.toLowerCase()}, ${item.location}${protectPhoto && item.photoUri ? ', foto protegida' : ''}`}
+      onPress={() =>
+        router.push({
+          pathname: '/item/[id]',
+          params: revealMinePhoto ? { id: item.id, view: 'mine' } : { id: item.id },
+        })
+      }
       android_ripple={{ color: '#EEF1EF' }}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <ItemArtwork category={item.category} />
+      <ItemArtwork
+        category={item.category}
+        photoUri={item.photoUri}
+        protectedPhoto={protectPhoto}
+      />
       <View style={styles.copy}>
         <View style={styles.metaRow}>
           <View style={[styles.status, { backgroundColor: labelBackground }]}>

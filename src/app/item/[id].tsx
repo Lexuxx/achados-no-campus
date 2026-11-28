@@ -6,14 +6,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatItemDate } from '@/components/item-card';
 import { ItemArtwork } from '@/components/item-artwork';
+import { ItemPhoto } from '@/components/item-photo';
 import { useItems } from '@/contexts/items-context';
+import { shouldProtectItemPhoto } from '@/domain/items';
 import { colors, spacing } from '@/theme/colors';
 
 export default function ItemDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, view } = useLocalSearchParams<{ id: string; view?: string }>();
   const router = useRouter();
   const { items, resolveItem } = useItems();
   const [shareError, setShareError] = useState('');
+  const [failedPhotoUri, setFailedPhotoUri] = useState<string | null>(null);
+  const [authorPhotoPreview, setAuthorPhotoPreview] = useState<'public' | 'mine' | null>(null);
   const item = items.find((candidate) => candidate.id === id);
 
   async function shareItem() {
@@ -47,6 +51,14 @@ export default function ItemDetailScreen() {
   const typeInk = item.status === 'resolved' ? colors.muted : found ? '#168B7D' : colors.navy;
   const typeFill = item.status === 'resolved' ? colors.canvas : found ? colors.tealSoft : colors.blueSoft;
 
+  const hasPhoto = Boolean(item.photoUri && failedPhotoUri !== item.photoUri);
+  const showMinePhoto = item.isMine
+    ? authorPhotoPreview === null
+      ? view === 'mine'
+      : authorPhotoPreview === 'mine'
+    : false;
+  const protectPhoto = shouldProtectItemPhoto(item, showMinePhoto);
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.topBar}>
@@ -58,10 +70,54 @@ export default function ItemDetailScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.artworkWrap}>
-          <View style={styles.artworkGlow} />
-          <ItemArtwork category={item.category} large />
-        </View>
+        {hasPhoto && item.photoUri ? (
+          <View style={styles.photoSection}>
+            <View style={styles.photoCard}>
+              <ItemPhoto
+                uri={item.photoUri}
+                protectedMode={protectPhoto}
+                variant="detail"
+                onError={() => setFailedPhotoUri(item.photoUri ?? null)}
+                accessibilityLabel={`Foto de ${item.title}`}
+                style={styles.photoImage}
+              />
+            </View>
+
+            {item.isMine && found ? (
+              <View style={styles.previewToggle}>
+                {([
+                  { value: 'public', label: 'Visão pública (protegida)', icon: 'shield-lock-outline' },
+                  { value: 'mine', label: 'Minha foto original', icon: 'eye-outline' },
+                ] as const).map((option) => {
+                  const selected = (option.value === 'mine') === showMinePhoto;
+                  return (
+                    <Pressable
+                      key={option.value}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => setAuthorPhotoPreview(option.value)}
+                      style={[styles.previewOption, selected && styles.previewOptionSelected]}
+                    >
+                      <MaterialCommunityIcons
+                        name={option.icon}
+                        size={14}
+                        color={selected ? colors.white : colors.navy}
+                      />
+                      <Text style={[styles.previewOptionText, selected && styles.previewOptionTextSelected]}>
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+          </View>
+        ) : (
+          <View style={styles.artworkWrap}>
+            <View style={styles.artworkGlow} />
+            <ItemArtwork category={item.category} large />
+          </View>
+        )}
 
         <View style={[styles.typeBadge, { backgroundColor: typeFill }]}>
           <View style={[styles.typeDot, { backgroundColor: typeInk }]} />
@@ -79,6 +135,18 @@ export default function ItemDetailScreen() {
               <Text style={styles.infoValue}>{item.location}</Text>
             </View>
           </View>
+          {found && item.custodyLocation ? (
+            <>
+              <View style={styles.rule} />
+              <View style={styles.infoRow}>
+                <View style={styles.infoIcon}><MaterialCommunityIcons name="archive-outline" size={18} color={colors.navy} /></View>
+                <View style={styles.infoCopy}>
+                  <Text style={styles.infoLabel}>GUARDADO EM</Text>
+                  <Text style={styles.infoValue}>{item.custodyLocation}</Text>
+                </View>
+              </View>
+            </>
+          ) : null}
           <View style={styles.rule} />
           <View style={styles.infoRow}>
             <View style={[styles.infoIcon, styles.timeIcon]}><MaterialCommunityIcons name="clock-outline" size={18} color="#168B7D" /></View>
@@ -96,13 +164,32 @@ export default function ItemDetailScreen() {
           </View>
         ) : null}
 
+        {found && item.isMine ? (
+          <View style={styles.ownerGuardBlock}>
+            <View style={styles.ownerGuardHeader}>
+              <MaterialCommunityIcons name="shield-key-outline" size={17} color={colors.navy} />
+              <Text style={styles.ownerGuardTitle}>CONFERÊNCIA DO DONO · SÓ VOCÊ VÊ</Text>
+            </View>
+            <Text style={styles.ownerGuardText}>
+              {item.verificationHint || 'Peça detalhes exclusivos que não foram publicados antes de entregar.'}
+            </Text>
+            <Text style={styles.ownerGuardHint}>
+              Esse gabarito fica oculto no mural e na busca. Peça essa confirmação e confira documento ou desbloqueio na entrega.
+            </Text>
+          </View>
+        ) : null}
+
         <View style={styles.contactBlock}>
           <Text style={styles.infoLabel}>COMBINE A DEVOLUÇÃO</Text>
           <View style={styles.contactRow}>
             <MaterialCommunityIcons name="account-circle-outline" size={21} color={colors.navy} />
             <Text style={styles.contactText}>{item.contact || 'Contato não informado'}</Text>
           </View>
-          <Text style={styles.contactHint}>Confirme os detalhes do item com a outra pessoa antes de combinar a entrega.</Text>
+          <Text style={styles.contactHint}>
+            {found
+              ? 'Para retirar este item, descreva um detalhe único que não foi publicado (ou confirme com documento/desbloqueio na entrega).'
+              : 'Confirme os detalhes do item com a outra pessoa antes de combinar a entrega.'}
+          </Text>
         </View>
 
         {shareError ? <Text style={styles.error}>{shareError}</Text> : null}
@@ -143,6 +230,35 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.page, paddingBottom: 18 },
   artworkWrap: { alignSelf: 'center', marginTop: 6, marginBottom: 17 },
   artworkGlow: { position: 'absolute', width: 116, height: 116, borderRadius: 38, backgroundColor: colors.tealSoft, transform: [{ rotate: '12deg' }], top: 3, left: -6 },
+  photoSection: { marginTop: 6, marginBottom: 17, gap: 9 },
+  photoCard: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.paper,
+  },
+  photoImage: { width: '100%', height: 220 },
+  previewToggle: {
+    flexDirection: 'row',
+    gap: 6,
+    padding: 4,
+    borderRadius: 12,
+    backgroundColor: '#E9ECE7',
+  },
+  previewOption: {
+    flex: 1,
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    borderRadius: 9,
+    paddingHorizontal: 8,
+  },
+  previewOptionSelected: { backgroundColor: colors.navy },
+  previewOptionText: { color: colors.navy, fontSize: 11, fontWeight: '700' },
+  previewOptionTextSelected: { color: colors.white },
   typeBadge: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: 6, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 6 },
   typeDot: { width: 6, height: 6, borderRadius: 3 },
   typeText: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
@@ -158,6 +274,18 @@ const styles = StyleSheet.create({
   rule: { height: 1, backgroundColor: colors.line, marginLeft: 46 },
   descriptionBlock: { marginTop: 19 },
   description: { color: colors.body, fontSize: 13, lineHeight: 20, marginTop: 7 },
+  ownerGuardBlock: {
+    marginTop: 18,
+    padding: 13,
+    borderRadius: 14,
+    backgroundColor: colors.blueSoft,
+    borderWidth: 1,
+    borderColor: '#D5E0F3',
+  },
+  ownerGuardHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  ownerGuardTitle: { color: colors.navy, fontSize: 9, fontWeight: '800', letterSpacing: 0.9 },
+  ownerGuardText: { color: colors.navyDeep, fontSize: 13, fontWeight: '700', lineHeight: 19, marginTop: 7 },
+  ownerGuardHint: { color: colors.body, fontSize: 11, lineHeight: 16, marginTop: 5 },
   contactBlock: { marginTop: 20, paddingTop: 17, borderTopWidth: 1, borderColor: colors.line },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 9 },
   contactText: { color: colors.text, fontSize: 14, fontWeight: '700' },
