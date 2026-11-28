@@ -25,11 +25,10 @@ import {
   type ItemCustody,
   type ItemKind,
 } from '@/types/item';
-import { persistItemPhotoAsync } from '@/utils/item-photo';
 
 export default function NewItemScreen() {
   const router = useRouter();
-  const { addItem } = useItems();
+  const { addItem, syncMode } = useItems();
   const [kind, setKind] = useState<ItemKind>('lost');
   const [category, setCategory] = useState<ItemCategory>('Eletrônicos');
   const [title, setTitle] = useState('');
@@ -37,6 +36,7 @@ export default function NewItemScreen() {
   const [description, setDescription] = useState('');
   const [contact, setContact] = useState('');
   const [photoUri, setPhotoUri] = useState<string | undefined>(undefined);
+  const [photoBase64, setPhotoBase64] = useState<string | null>(null);
   const [verificationHint, setVerificationHint] = useState('');
   const [custodyLocation, setCustodyLocation] = useState<ItemCustody>('Comigo');
   const [photoNotice, setPhotoNotice] = useState('');
@@ -50,9 +50,10 @@ export default function NewItemScreen() {
     void ImagePicker.getPendingResultAsync()
       .then((pending) => {
         if (!active || !pending || 'code' in pending || pending.canceled) return;
-        const recoveredUri = pending.assets[0]?.uri;
-        if (recoveredUri) {
-          setPhotoUri(recoveredUri);
+        const asset = pending.assets[0];
+        if (asset?.uri) {
+          setPhotoUri(asset.uri);
+          setPhotoBase64(asset.base64 ?? null);
           setError('');
         }
       })
@@ -90,6 +91,7 @@ export default function NewItemScreen() {
         allowsEditing: true,
         aspect: [4, 3],
         quality: 0.7,
+        base64: true,
       };
 
       const result =
@@ -97,8 +99,10 @@ export default function NewItemScreen() {
           ? await ImagePicker.launchCameraAsync(pickerOptions)
           : await ImagePicker.launchImageLibraryAsync(pickerOptions);
 
-      if (!result.canceled && result.assets[0]?.uri) {
-        setPhotoUri(result.assets[0].uri);
+      const asset = !result.canceled ? result.assets[0] : undefined;
+      if (asset?.uri) {
+        setPhotoUri(asset.uri);
+        setPhotoBase64(asset.base64 ?? null);
         setError('');
       }
     } catch {
@@ -128,22 +132,31 @@ export default function NewItemScreen() {
     }
 
     setBusy(true);
+    setError('');
     try {
-      const savedPhotoUri = photoUri ? await persistItemPhotoAsync(photoUri) : undefined;
       const isFound = kind === 'found';
 
-      addItem({
-        title: title.trim(),
-        kind,
-        category,
-        location: location.trim(),
-        description: description.trim(),
-        contact: contact.trim(),
-        photoUri: savedPhotoUri,
-        verificationHint: isFound ? verificationHint.trim() : undefined,
-        custodyLocation: isFound ? custodyLocation : undefined,
-      });
+      await addItem(
+        {
+          title: title.trim(),
+          kind,
+          category,
+          location: location.trim(),
+          description: description.trim(),
+          contact: contact.trim(),
+          photoUri,
+          verificationHint: isFound ? verificationHint.trim() : undefined,
+          custodyLocation: isFound ? custodyLocation : undefined,
+        },
+        photoBase64,
+      );
       router.replace('/meus-avisos');
+    } catch (publishError) {
+      setError(
+        publishError instanceof Error && publishError.message
+          ? publishError.message
+          : 'Não foi possível publicar o aviso. Tente novamente.',
+      );
     } finally {
       setBusy(false);
     }
@@ -298,7 +311,12 @@ export default function NewItemScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Remover foto"
                   disabled={busy}
-                  onPress={() => { setPhotoUri(undefined); setPhotoNotice(''); setError(''); }}
+                  onPress={() => {
+                    setPhotoUri(undefined);
+                    setPhotoBase64(null);
+                    setPhotoNotice('');
+                    setError('');
+                  }}
                   style={[styles.photoActionPill, styles.photoRemovePill, busy && styles.buttonDisabled]}
                 >
                   <MaterialCommunityIcons name="trash-can-outline" size={16} color={colors.red} />
@@ -389,7 +407,11 @@ export default function NewItemScreen() {
 
           <View style={styles.privacyNote}>
             <MaterialCommunityIcons name="shield-check-outline" size={17} color="#168B7D" />
-            <Text style={styles.privacyText}>No protótipo, os avisos ficam salvos somente neste aparelho.</Text>
+            <Text style={styles.privacyText}>
+              {syncMode === 'online'
+                ? 'O aviso será salvo no servidor compartilhado; o gabarito oculto só fica visível neste aparelho.'
+                : 'Sem conexão com o servidor no momento; o aviso será salvo localmente neste aparelho.'}
+            </Text>
           </View>
 
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}

@@ -40,3 +40,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# local backend runtime data
+/backend/data/
+/backend/uploads/

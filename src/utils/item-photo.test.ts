@@ -1,12 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { Platform } from 'react-native';
 
-import { getPhotoExtension, persistItemPhotoAsync } from './item-photo';
+import { getPhotoExtension, persistItemPhotoAsync, readPhotoAsDataUrlAsync } from './item-photo';
 
 type PathPart = string | { uri: string };
 
 const mockCreate = jest.fn();
 const mockCopy = jest.fn<() => Promise<void>>();
+const mockBase64 = jest.fn<() => Promise<string>>();
 
 jest.mock('expo-file-system', () => {
   const joinParts = (parts: PathPart[]) =>
@@ -27,6 +28,7 @@ jest.mock('expo-file-system', () => {
     File: jest.fn((...parts: PathPart[]) => ({
       uri: joinParts(parts),
       copy: mockCopy,
+      base64: mockBase64,
     })),
   };
 });
@@ -49,6 +51,7 @@ describe('persistItemPhotoAsync', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockCopy.mockResolvedValue();
+    mockBase64.mockResolvedValue('QUJD');
     Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
   });
 
@@ -85,5 +88,36 @@ describe('persistItemPhotoAsync', () => {
     await expect(persistItemPhotoAsync('file:///cache/photo.jpg')).resolves.toBe(
       'file:///cache/photo.jpg',
     );
+  });
+});
+
+describe('readPhotoAsDataUrlAsync', () => {
+  const originalOs = Platform.OS;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockBase64.mockResolvedValue('QUJD');
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+  });
+
+  afterAll(() => {
+    Object.defineProperty(Platform, 'OS', { value: originalOs, configurable: true });
+  });
+
+  it('reuses data URIs or existing base64 strings directly', async () => {
+    await expect(readPhotoAsDataUrlAsync('data:image/png;base64,XYZ')).resolves.toBe(
+      'data:image/png;base64,XYZ',
+    );
+    await expect(readPhotoAsDataUrlAsync('file:///cache/photo.png', 'BASE64DATA')).resolves.toBe(
+      'data:image/png;base64,BASE64DATA',
+    );
+    expect(mockBase64).not.toHaveBeenCalled();
+  });
+
+  it('reads native local image files as base64 data URLs when needed', async () => {
+    await expect(readPhotoAsDataUrlAsync('file:///cache/photo.jpeg')).resolves.toBe(
+      'data:image/jpeg;base64,QUJD',
+    );
+    expect(mockBase64).toHaveBeenCalledTimes(1);
   });
 });

@@ -22,22 +22,21 @@ O Achados no Campus reúne em um mural avisos de objetos perdidos e encontrados 
 | RF-06 | Consultar detalhes | A tela mostra foto (com desfoque sem cor e proteção para itens encontrados na visão pública), descrição, local, ponto de guarda, data, contato e, apenas para o autor, alternância de foto original e gabarito oculto. |
 | RF-07 | Compartilhar aviso | Avisos de demonstração podem ser enviados pelo menu nativo do aparelho. |
 | RF-08 | Gerir avisos próprios | Um aviso criado no aparelho aparece em Meus avisos e pode ser marcado como resolvido. |
-| RF-09 | Manter os dados locais | Avisos são gravados no AsyncStorage e fotos anexadas são copiadas para o armazenamento local do app para restauração ao reabrir. |
-| RF-10 | Fornecer conteúdo demonstrativo | O primeiro uso inclui avisos e contatos fictícios para explorar o mural. |
+| RF-09 | Manter e sincronizar dados | Avisos e fotos enviados são salvos no servidor Node + SQLite compartilhado entre aparelhos (com fallback e cache local no AsyncStorage). |
+| RF-10 | Fornecer conteúdo demonstrativo | O primeiro uso do banco inclui avisos e contatos fictícios para explorar o mural. |
 
 ## Requisitos não funcionais
 
 - **Plataformas:** Android e iOS pelo Expo Go; execução de desenvolvimento via Expo SDK 58, que exige Node.js 22.13 ou superior ([referência oficial](https://docs.expo.dev/versions/v58.0.0/)).
-- **Tecnologia:** React Native, TypeScript em modo estrito e Expo Router.
+- **Tecnologia:** React Native, TypeScript em modo estrito, Expo Router e API HTTP Node.js com SQLite (`node:sqlite`).
 - **Acessibilidade:** controles interativos têm rótulos e papéis acessíveis; tipos e estados também são apresentados em texto ou ícone, não só por cor.
-- **Resiliência local:** se o cache estiver ausente ou inválido, o app permanece utilizável com os avisos demonstrativos.
+- **Resiliência local:** se o servidor estiver indisponível ou o cache estiver ausente/inválido, o app permanece utilizável com o cache ou os avisos demonstrativos.
 - **Privacidade na demonstração:** dados demonstrativos são fictícios; não incluir credenciais ou informações pessoais reais no repo.
-- **Qualidade contínua:** CI executa testes unitários, lint, verificação de tipos, Expo Doctor e exportação Android.
+- **Qualidade contínua:** CI executa testes de backend e app, lint, verificação de tipos, Expo Doctor e exportação Android.
 
 ## Fora do escopo atual
 
-- Login, perfis ou identidade institucional.
-- Backend, banco remoto e sincronização de avisos ou fotos entre aparelhos.
+- Login, perfis ou identidade institucional (autoria usa identificador local do aparelho `X-Device-Id`).
 - Chat, mapa ou notificações push.
 - Moderação, denúncia de conteúdo e painel administrativo.
 - Garantia de devolução ou verificação institucional remota da titularidade do objeto.
@@ -47,9 +46,9 @@ Esses itens exigem decisões de produto, segurança e infraestrutura antes de en
 ## Critérios de aceite da versão atual
 
 1. **npm ci** instala as dependências usando o lockfile.
-2. **npm run test:ci**, **npm run lint** e **npm run typecheck** terminam sem erros.
+2. **npm run test:backend**, **npm run test:ci**, **npm run lint** e **npm run typecheck** terminam sem erros.
 3. **npx --yes expo-doctor** aprova a configuração do Expo.
 4. **npx expo export --platform android** gera o bundle Android.
-5. No Expo Go, é possível pesquisar, filtrar, publicar (foto opcional em perdido; foto obrigatória, ponto de guarda e detalhe oculto em encontrado), conferir o desfoque sem cor na visão pública do mural, compartilhar, resolver e restaurar avisos e fotos locais após fechar e reabrir o app.
+5. No Expo Go, é possível pesquisar, filtrar, publicar (foto opcional em perdido; foto obrigatória, ponto de guarda e detalhe oculto em encontrado), conferir o desfoque sem cor na visão pública do mural, atualizar entre aparelhos via SQLite/pull-to-refresh, compartilhar e resolver os próprios avisos.
 
 Os quatro primeiros critérios rodam na CI. O quinto requer teste no aparelho; consulte [o roteiro do Codespace](codespace-run.md).

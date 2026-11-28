@@ -3,6 +3,15 @@ import { Platform } from 'react-native';
 
 const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.heic', '.gif']);
 
+const EXTENSION_TO_MIME: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.heic': 'image/heic',
+  '.gif': 'image/gif',
+};
+
 /**
  * Extracts a safe image file extension from a URI, defaulting to `.jpg`.
  */
@@ -11,6 +20,10 @@ export function getPhotoExtension(uri: string) {
   const match = /\.[a-zA-Z0-9]+$/.exec(cleanUri);
   const ext = match?.[0]?.toLowerCase() ?? '';
   return ALLOWED_EXTENSIONS.has(ext) ? ext : '.jpg';
+}
+
+export function getPhotoMimeType(uri: string) {
+  return EXTENSION_TO_MIME[getPhotoExtension(uri)] ?? 'image/jpeg';
 }
 
 /**
@@ -38,4 +51,48 @@ export async function persistItemPhotoAsync(sourceUri: string): Promise<string> 
     // Mantém a URI original caso o sistema de arquivos não permita a cópia local.
     return sourceUri;
   }
+}
+
+async function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Não foi possível ler a imagem selecionada.'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Não foi possível ler a imagem selecionada.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/**
+ * Converts a local or picked photo into a base64 data URL for backend upload.
+ */
+export async function readPhotoAsDataUrlAsync(
+  sourceUri: string,
+  existingBase64?: string | null,
+): Promise<string> {
+  if (!sourceUri) {
+    throw new Error('Selecione uma foto válida.');
+  }
+  if (sourceUri.startsWith('data:')) {
+    return sourceUri;
+  }
+  if (existingBase64 && existingBase64.trim().length > 0) {
+    const trimmed = existingBase64.trim();
+    if (trimmed.startsWith('data:')) return trimmed;
+    return `data:${getPhotoMimeType(sourceUri)};base64,${trimmed}`;
+  }
+
+  if (Platform.OS !== 'web') {
+    const base64 = await new File(sourceUri).base64();
+    return `data:${getPhotoMimeType(sourceUri)};base64,${base64}`;
+  }
+
+  const response = await fetch(sourceUri);
+  const blob = await response.blob();
+  return blobToDataUrl(blob);
 }

@@ -16,9 +16,29 @@ export default function ItemDetailScreen() {
   const router = useRouter();
   const { items, resolveItem } = useItems();
   const [shareError, setShareError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [resolving, setResolving] = useState(false);
   const [failedPhotoUri, setFailedPhotoUri] = useState<string | null>(null);
   const [authorPhotoPreview, setAuthorPhotoPreview] = useState<'public' | 'mine' | null>(null);
   const item = items.find((candidate) => candidate.id === id);
+
+  async function handleResolve() {
+    if (!item || resolving) return;
+    setResolving(true);
+    setActionError('');
+    try {
+      await resolveItem(item.id);
+      router.back();
+    } catch (error) {
+      setActionError(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Não foi possível marcar como resolvido.',
+      );
+    } finally {
+      setResolving(false);
+    }
+  }
 
   async function shareItem() {
     if (!item) return;
@@ -192,18 +212,27 @@ export default function ItemDetailScreen() {
           </Text>
         </View>
 
-        {shareError ? <Text style={styles.error}>{shareError}</Text> : null}
+        {actionError || shareError ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {actionError || shareError}
+          </Text>
+        ) : null}
       </ScrollView>
 
       <View style={styles.actions}>
         {item.isMine && item.status === 'open' ? (
           <Pressable
             accessibilityRole="button"
-            onPress={() => { resolveItem(item.id); router.back(); }}
-            style={styles.primaryButton}
+            disabled={resolving}
+            onPress={() => {
+              void handleResolve();
+            }}
+            style={[styles.primaryButton, resolving && styles.buttonDisabled]}
           >
             <MaterialCommunityIcons name="check-circle-outline" size={19} color={colors.navyDeep} />
-            <Text style={styles.primaryText}>Marcar como resolvido</Text>
+            <Text style={styles.primaryText}>
+              {resolving ? 'Salvando...' : 'Marcar como resolvido'}
+            </Text>
           </Pressable>
         ) : item.status === 'resolved' ? (
           <View style={styles.resolvedNote}>
@@ -293,6 +322,7 @@ const styles = StyleSheet.create({
   error: { color: colors.red, fontSize: 12, marginTop: 14 },
   actions: { paddingHorizontal: spacing.page, paddingTop: 10, paddingBottom: 8, borderTopWidth: 1, borderColor: colors.line, backgroundColor: colors.canvas },
   primaryButton: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 13, backgroundColor: colors.gold },
+  buttonDisabled: { opacity: 0.6 },
   primaryText: { color: colors.navyDeep, fontSize: 13, fontWeight: '800' },
   resolvedNote: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 13, backgroundColor: colors.tealSoft },
   resolvedText: { color: '#157E72', fontSize: 13, fontWeight: '700' },

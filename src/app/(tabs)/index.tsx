@@ -1,8 +1,9 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -26,9 +27,19 @@ const filters: { value: ItemListFilter; label: string }[] = [
 
 export default function MuralScreen() {
   const router = useRouter();
-  const { items, ready } = useItems();
+  const { items, ready, refreshing, syncMode, syncError, refreshItems } = useItems();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ItemListFilter>('all');
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshItems({ silent: true });
+      const timer = setInterval(() => {
+        void refreshItems({ silent: true });
+      }, 10000);
+      return () => clearInterval(timer);
+    }, [refreshItems]),
+  );
 
   const openCount = items.filter((item) => item.status === 'open').length;
   const visibleItems = useMemo(() => {
@@ -41,6 +52,16 @@ export default function MuralScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              void refreshItems();
+            }}
+            tintColor={colors.navy}
+            colors={[colors.navy]}
+          />
+        }
       >
         <View style={styles.topRow}>
           <BrandLockup />
@@ -121,11 +142,40 @@ export default function MuralScreen() {
               {openCount === 1 ? '1 aviso em aberto' : `${openCount} avisos em aberto`}
             </Text>
           </View>
-          <View style={styles.onlineMark}>
-            <View style={styles.onlineDot} />
-            <Text style={styles.onlineText}>MURAL LOCAL</Text>
+          <View style={styles.onlineActions}>
+            <View style={styles.onlineMark}>
+              <View style={[styles.onlineDot, syncMode === 'local' && styles.offlineDot]} />
+              <Text style={styles.onlineText}>
+                {syncMode === 'online' ? 'MURAL ONLINE' : 'MURAL LOCAL'}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Atualizar mural"
+              disabled={refreshing}
+              onPress={() => {
+                void refreshItems();
+              }}
+              hitSlop={8}
+              style={({ pressed }) => [styles.refreshButton, (pressed || refreshing) && styles.refreshButtonPressed]}
+            >
+              <MaterialCommunityIcons name="refresh" size={16} color={colors.navy} />
+            </Pressable>
           </View>
         </View>
+
+        {syncError ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              void refreshItems();
+            }}
+            style={styles.syncNotice}
+          >
+            <MaterialCommunityIcons name="cloud-off-outline" size={15} color={colors.navy} />
+            <Text style={styles.syncNoticeText}>{syncError} Toque para tentar novamente.</Text>
+          </Pressable>
+        ) : null}
 
         <View style={styles.list}>
           {visibleItems.map((item) => <ItemCard key={item.id} item={item} />)}
@@ -183,9 +233,31 @@ const styles = StyleSheet.create({
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, marginBottom: 11 },
   sectionTitle: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
   sectionSubtitle: { color: colors.muted, fontSize: 11, marginTop: 3 },
+  onlineActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   onlineMark: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   onlineDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.teal },
+  offlineDot: { backgroundColor: colors.gold },
   onlineText: { color: colors.muted, fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  refreshButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.blueSoft,
+  },
+  refreshButtonPressed: { opacity: 0.6 },
+  syncNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 11,
+    backgroundColor: colors.blueSoft,
+    marginBottom: 10,
+  },
+  syncNoticeText: { flex: 1, color: colors.navy, fontSize: 11, fontWeight: '600' },
   list: { gap: 9 },
   footerNote: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 20 },
   footerText: { color: colors.muted, fontSize: 11, fontWeight: '600' },

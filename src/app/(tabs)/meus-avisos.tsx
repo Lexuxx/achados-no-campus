@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandLockup } from '@/components/brand-lockup';
@@ -11,14 +12,34 @@ import { colors, spacing } from '@/theme/colors';
 
 export default function MyItemsScreen() {
   const router = useRouter();
-  const { items } = useItems();
+  const { items, refreshing, refreshItems } = useItems();
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshItems({ silent: true });
+    }, [refreshItems]),
+  );
+
   const myItems = items.filter((item) => item.isMine);
   const activeCount = myItems.filter((item) => item.status === 'open').length;
   const resolvedCount = myItems.filter((item) => item.status === 'resolved').length;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              void refreshItems();
+            }}
+            tintColor={colors.navy}
+            colors={[colors.navy]}
+          />
+        }
+      >
         <View style={styles.header}>
           <BrandLockup compact />
           <Pressable

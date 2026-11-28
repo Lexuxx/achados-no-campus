@@ -10,11 +10,12 @@ O Achados no Campus coloca esses avisos em um mural pesquisável. A pessoa infor
 
 ## Demonstração
 
-1. No **Mural**, busque por “fone” e filtre os itens perdidos.
-2. Abra um anúncio para mostrar local, horário e detalhes.
-3. Publique um aviso de item **Encontrei** com foto obrigatória e detalhe oculto de conferência, mostrando no **Mural** o desfoque sem cor que impede fraudes e em **Meus avisos** a foto original com o gabarito privado do autor.
-4. Em **Meus avisos**, abra o aviso e marque-o como resolvido.
+1. Abra o app em dois aparelhos pelo túnel do Expo (`npm run start:tunnel`) e confirme o selo **MURAL ONLINE**.
+2. No **Mural**, busque por “fone” e filtre os itens perdidos.
+3. Publique no primeiro aparelho um aviso de item **Encontrei** com foto obrigatória, ponto de guarda e detalhe oculto de conferência.
+4. Puxe o **Mural** para baixo no segundo aparelho para mostrar o novo item sincronizado com desfoque sem cor que impede fraudes, e no primeiro aparelho abra **Meus avisos** para exibir a foto original e o gabarito privado do autor.
+5. Em **Meus avisos**, abra o aviso e marque-o como resolvido.
 
 ## Limite e evolução
 
-Esta versão salva os dados localmente para manter o protótipo simples e demonstrável. Uma versão para uso real precisaria de backend, sincronização, moderação de avisos e proteção dos contatos.
+Esta versão sincroniza avisos e fotos por meio de um servidor Node + SQLite de demonstração (identificando autoria pelo aparelho, sem contas). Uma versão para uso real no campus precisaria de login institucional, moderação de avisos, armazenamento em nuvem e proteção avançada dos contatos.
